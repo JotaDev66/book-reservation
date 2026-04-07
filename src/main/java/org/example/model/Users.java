@@ -1,4 +1,4 @@
-package org.example;
+package org.example.model;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,15 +31,12 @@ public class Users {
     }
 
     public void payFine(double amount) throws Exception {
-        if (this.pendingFines <= 0) {
+        if (this.pendingFines <= 0)
             throw new Exception("Voce nao possui multas pendentes.");
-        }
-        if (amount <= 0) {
+        if (amount <= 0)
             throw new Exception("Valor de pagamento invalido.");
-        }
-        if (amount > this.pendingFines) {
+        if (amount > this.pendingFines)
             throw new Exception(String.format("Valor maior que a multa pendente (R$ %.2f).", this.pendingFines));
-        }
         this.pendingFines -= amount;
     }
 
@@ -60,17 +57,12 @@ public class Users {
         this.email = email;
     }
 
-    public boolean canPermission(String role) {
-        return "admin".equals(role);
-    }
-
     public static List<Users> findAll() { return usersList; }
 
     public static Users login(String email, String password) throws Exception {
         for (Users user : usersList) {
-            if (user.email.equalsIgnoreCase(email) && user.password.equals(password)) {
+            if (user.email.equalsIgnoreCase(email) && user.password.equals(password))
                 return user;
-            }
         }
         throw new Exception("Credenciais invalidas.");
     }

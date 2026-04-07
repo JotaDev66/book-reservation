@@ -1,4 +1,4 @@
-package org.example;
+package org.example.model;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -47,8 +47,7 @@ public class Rental {
         if (this.user.hasPendingFines()) {
             throw new Exception(String.format(
                     "Emprestimo negado. %s possui multa pendente de R$ %.2f. Quite antes de alugar.",
-                    this.user.getName(), this.user.getPendingFines()
-            ));
+                    this.user.getName(), this.user.getPendingFines()));
         }
         if (isBookCurrentlyRented(this.book)) {
             throw new Exception("Livro \"" + this.book.getName() + "\" nao esta disponivel no momento.");
@@ -61,9 +60,7 @@ public class Rental {
         this.returned = true;
         this.returnedDate = LocalDate.now();
         double fine = getFine();
-        if (fine > 0) {
-            this.user.addFine(fine);
-        }
+        if (fine > 0) this.user.addFine(fine);
     }
 
     public static List<Rental> findActiveByUser(Users user) {
