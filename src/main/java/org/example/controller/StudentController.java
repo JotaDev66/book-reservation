@@ -1,23 +1,36 @@
 package org.example.controller;
 
+import org.example.dao.BookDao;
+import org.example.dao.RentalDao;
+import org.example.dao.UserDao;
+import org.example.exception.DatabaseException;
 import org.example.model.Books;
 import org.example.model.Rental;
 import org.example.model.Users;
 import org.example.view.StudentView;
 
+import java.sql.SQLException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Scanner;
+import java.util.Set;
 
 public class StudentController {
 
     private final StudentView view;
     private final Scanner scanner;
     private final Users user;
+    private final BookDao bookDao;
+    private final RentalDao rentalDao;
+    private final UserDao userDao;
 
-    public StudentController(Users user, Scanner scanner) {
+    public StudentController(Users user, Scanner scanner, BookDao bookDao, RentalDao rentalDao, UserDao userDao) {
         this.view = new StudentView();
         this.scanner = scanner;
         this.user = user;
+        this.bookDao = bookDao;
+        this.rentalDao = rentalDao;
+        this.userDao = userDao;
     }
 
     public void run() {
@@ -45,13 +58,19 @@ public class StudentController {
     }
 
     private void rentBook() {
-        List<Books> books = Books.findAll();
+        List<Books> books;
+        try {
+            books = bookDao.findAll();
+        } catch (SQLException e) {
+            throw new DatabaseException("Erro ao buscar livros", e);
+        }
         if (books.isEmpty()) {
             view.showMessage("Nenhum livro disponivel.");
             return;
         }
-        view.showBookListForRent(books);
         try {
+            Set<Integer> rentedBookIds = getRentedBookIds();
+            view.showBookListForRent(books, rentedBookIds);
             int choice = Integer.parseInt(scanner.nextLine().trim());
             if (choice == 0) return;
             if (choice < 1 || choice > books.size()) {
@@ -59,11 +78,21 @@ public class StudentController {
                 return;
             }
             Books chosen = books.get(choice - 1);
+            if (user.hasPendingFines()) {
+                view.showError(String.format("Emprestimo negado. Voce possui multa pendente de R$ %.2f.", user.getPendingFines()));
+                return;
+            }
+            if (rentalDao.isBookCurrentlyRented(chosen.getId())) {
+                view.showError("Livro nao esta disponivel no momento.");
+                return;
+            }
             Rental rental = new Rental(user, chosen);
-            rental.store();
+            rentalDao.save(rental);
             view.showRentalConfirmation(rental);
         } catch (NumberFormatException e) {
             view.showMessage("Entrada invalida.");
+        } catch (SQLException e) {
+            throw new DatabaseException("Erro ao registrar emprestimo", e);
         } catch (Exception e) {
             view.showError(e.getMessage());
         }
@@ -72,15 +101,38 @@ public class StudentController {
     private void searchBook() {
         System.out.print("Buscar livro (nome, autor ou descricao): ");
         String query = scanner.nextLine();
-        view.showBookSearchResults(query, Books.findByQuery(query));
+        try {
+            view.showBookSearchResults(query, bookDao.findByQuery(query), getRentedBookIds());
+        } catch (SQLException e) {
+            throw new DatabaseException("Erro ao buscar livro", e);
+        }
+    }
+
+    private Set<Integer> getRentedBookIds() throws SQLException {
+        Set<Integer> ids = new HashSet<>();
+        for (Rental r : rentalDao.findAll()) {
+            if (!r.isReturned()) {
+                ids.add(r.getBook().getId());
+            }
+        }
+        return ids;
     }
 
     private void listMyRentals() {
-        view.showActiveRentals(Rental.findActiveByUser(user));
+        try {
+            view.showActiveRentals(rentalDao.findActiveByUser(user.getId()));
+        } catch (SQLException e) {
+            throw new DatabaseException("Erro ao buscar emprestimos", e);
+        }
     }
 
     private void returnBook() {
-        List<Rental> myRentals = Rental.findActiveByUser(user);
+        List<Rental> myRentals;
+        try {
+            myRentals = rentalDao.findActiveByUser(user.getId());
+        } catch (SQLException e) {
+            throw new DatabaseException("Erro ao buscar emprestimos", e);
+        }
         if (myRentals.isEmpty()) {
             view.showMessage("Voce nao tem livros para devolver.");
             return;
@@ -98,16 +150,24 @@ public class StudentController {
             long overdueDays = r.getOverdueDays();
             double fine = r.getFine();
             r.returnBook();
+            rentalDao.update(r);
+            userDao.update(user);
             view.showReturnConfirmation(r, hadFine, overdueDays, fine);
         } catch (NumberFormatException e) {
             view.showMessage("Entrada invalida.");
+        } catch (SQLException e) {
+            throw new DatabaseException("Erro ao devolver livro", e);
         } catch (Exception e) {
             view.showError(e.getMessage());
         }
     }
 
     private void myHistory() {
-        view.showRentalHistory(Rental.findHistoryByUser(user));
+        try {
+            view.showRentalHistory(rentalDao.findHistoryByUser(user.getId()));
+        } catch (SQLException e) {
+            throw new DatabaseException("Erro ao buscar historico", e);
+        }
     }
 
     private void payFine() {
@@ -120,9 +180,12 @@ public class StudentController {
         try {
             double amount = Double.parseDouble(scanner.nextLine().trim().replace(",", "."));
             user.payFine(amount);
+            userDao.update(user);
             view.showPaymentResult(user);
         } catch (NumberFormatException e) {
             view.showMessage("Entrada invalida.");
+        } catch (SQLException e) {
+            throw new DatabaseException("Erro ao atualizar multa", e);
         } catch (Exception e) {
             view.showError(e.getMessage());
         }

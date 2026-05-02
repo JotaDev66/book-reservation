@@ -2,16 +2,13 @@ package org.example.model;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.List;
 
 public class Rental {
 
     private static final int DAYS_TO_RETURN = 7;
     private static final double FINE_PER_DAY = 2.50;
 
-    private static List<Rental> rentalsList = new ArrayList<>();
-
+    private Integer id;
     private Users user;
     private Books book;
     private boolean returned;
@@ -27,12 +24,37 @@ public class Rental {
         this.dueDate = this.rentalDate.plusDays(DAYS_TO_RETURN);
     }
 
-    public Users getUser() { return this.user; }
-    public Books getBook() { return this.book; }
-    public boolean isReturned() { return this.returned; }
-    public LocalDate getRentalDate() { return this.rentalDate; }
-    public LocalDate getDueDate() { return this.dueDate; }
-    public LocalDate getReturnedDate() { return this.returnedDate; }
+    public Rental(Integer id, Users user, Books book, boolean returned,
+                  LocalDate rentalDate, LocalDate dueDate, LocalDate returnedDate) {
+        this.id = id;
+        this.user = user;
+        this.book = book;
+        this.returned = returned;
+        this.rentalDate = rentalDate;
+        this.dueDate = dueDate;
+        this.returnedDate = returnedDate;
+    }
+
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+
+    public Users getUser() { return user; }
+    public void setUser(Users user) { this.user = user; }
+
+    public Books getBook() { return book; }
+    public void setBook(Books book) { this.book = book; }
+
+    public boolean isReturned() { return returned; }
+    public void setReturned(boolean returned) { this.returned = returned; }
+
+    public LocalDate getRentalDate() { return rentalDate; }
+    public void setRentalDate(LocalDate rentalDate) { this.rentalDate = rentalDate; }
+
+    public LocalDate getDueDate() { return dueDate; }
+    public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
+
+    public LocalDate getReturnedDate() { return returnedDate; }
+    public void setReturnedDate(LocalDate returnedDate) { this.returnedDate = returnedDate; }
 
     public long getOverdueDays() {
         LocalDate reference = returned ? returnedDate : LocalDate.now();
@@ -43,47 +65,11 @@ public class Rental {
     public double getFine() { return getOverdueDays() * FINE_PER_DAY; }
     public boolean isOverdue() { return getOverdueDays() > 0; }
 
-    public void store() throws Exception {
-        if (this.user.hasPendingFines()) {
-            throw new Exception(String.format(
-                    "Emprestimo negado. %s possui multa pendente de R$ %.2f. Quite antes de alugar.",
-                    this.user.getName(), this.user.getPendingFines()));
-        }
-        if (isBookCurrentlyRented(this.book)) {
-            throw new Exception("Livro \"" + this.book.getName() + "\" nao esta disponivel no momento.");
-        }
-        rentalsList.add(this);
-    }
-
     public void returnBook() throws Exception {
         if (this.returned) throw new Exception("Livro ja foi devolvido.");
         this.returned = true;
         this.returnedDate = LocalDate.now();
         double fine = getFine();
         if (fine > 0) this.user.addFine(fine);
-    }
-
-    public static List<Rental> findActiveByUser(Users user) {
-        List<Rental> result = new ArrayList<>();
-        for (Rental r : rentalsList) {
-            if (r.user == user && !r.returned) result.add(r);
-        }
-        return result;
-    }
-
-    public static List<Rental> findHistoryByUser(Users user) {
-        List<Rental> result = new ArrayList<>();
-        for (Rental r : rentalsList) {
-            if (r.user == user) result.add(r);
-        }
-        result.sort((a, b) -> b.rentalDate.compareTo(a.rentalDate));
-        return result;
-    }
-
-    public static boolean isBookCurrentlyRented(Books book) {
-        for (Rental r : rentalsList) {
-            if (r.book == book && !r.returned) return true;
-        }
-        return false;
     }
 }

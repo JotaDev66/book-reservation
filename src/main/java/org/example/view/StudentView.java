@@ -5,6 +5,7 @@ import org.example.model.Rental;
 import org.example.model.Users;
 
 import java.util.List;
+import java.util.Set;
 
 public class StudentView {
 
@@ -24,11 +25,11 @@ public class StudentView {
         System.out.print("Opcao: ");
     }
 
-    public void showBookListForRent(List<Books> books) {
+    public void showBookListForRent(List<Books> books, Set<Integer> rentedBookIds) {
         System.out.println("\n===== LIVROS =====");
         for (int i = 0; i < books.size(); i++) {
             Books b = books.get(i);
-            String status = Rental.isBookCurrentlyRented(b) ? "[INDISPONIVEL]" : "[DISPONIVEL]";
+            String status = rentedBookIds.contains(b.getId()) ? "[INDISPONIVEL]" : "[DISPONIVEL]";
             System.out.println((i + 1) + " - " + b.getName() + " | " + b.getAuthor() + " " + status);
         }
         System.out.print("Numero do livro (0 para cancelar): ");
@@ -40,7 +41,7 @@ public class StudentView {
         System.out.println("Prazo de devolucao: " + rental.getDueDate() + " (7 dias)");
     }
 
-    public void showBookSearchResults(String query, List<Books> results) {
+    public void showBookSearchResults(String query, List<Books> results, Set<Integer> rentedBookIds) {
         System.out.println("\n===== RESULTADO: \"" + query + "\" =====");
         if (results.isEmpty()) {
             System.out.println("Nenhum livro encontrado.");
@@ -48,7 +49,7 @@ public class StudentView {
         }
         for (int i = 0; i < results.size(); i++) {
             Books b = results.get(i);
-            String status = Rental.isBookCurrentlyRented(b) ? "[INDISPONIVEL]" : "[DISPONIVEL]";
+            String status = rentedBookIds.contains(b.getId()) ? "[INDISPONIVEL]" : "[DISPONIVEL]";
             System.out.println((i + 1) + " - " + b.getName()
                     + " | Autor: " + b.getAuthor()
                     + " | " + b.getDescription()

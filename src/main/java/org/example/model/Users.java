@@ -1,11 +1,8 @@
 package org.example.model;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class Users {
-    private static List<Users> usersList = new ArrayList<>();
 
+    private Integer id;
     private String name;
     private String email;
     private String password;
@@ -20,10 +17,33 @@ public class Users {
         this.pendingFines = 0.0;
     }
 
-    public String getName() { return this.name; }
-    public String getEmail() { return this.email; }
-    public String getRole() { return this.role; }
-    public double getPendingFines() { return this.pendingFines; }
+    public Users(Integer id, String name, String email, String password, String role, double pendingFines) {
+        this.id = id;
+        this.name = name;
+        this.email = email;
+        this.password = password;
+        this.role = role;
+        this.pendingFines = pendingFines;
+    }
+
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
+
+    public double getPendingFines() { return pendingFines; }
+    public void setPendingFines(double pendingFines) { this.pendingFines = pendingFines; }
+
     public boolean hasPendingFines() { return this.pendingFines > 0.0; }
 
     public void addFine(double amount) {
@@ -40,30 +60,12 @@ public class Users {
         this.pendingFines -= amount;
     }
 
-    public void store() throws Exception {
-        if (this.name.length() <= 4) throw new Exception("Nome invalido (minimo 5 caracteres).");
-        if (this.email.length() <= 4) throw new Exception("Email invalido.");
-        if (this.password.length() <= 5) throw new Exception("Senha invalida (minimo 6 caracteres).");
-        usersList.add(this);
-    }
-
-    public void updateName(String name) throws Exception {
-        if (name.length() <= 4) throw new Exception("Nome invalido.");
-        this.name = name;
-    }
-
-    public void updateEmail(String email) throws Exception {
-        if (email.length() <= 3) throw new Exception("Email invalido.");
-        this.email = email;
-    }
-
-    public static List<Users> findAll() { return usersList; }
-
-    public static Users login(String email, String password) throws Exception {
-        for (Users user : usersList) {
-            if (user.email.equalsIgnoreCase(email) && user.password.equals(password))
-                return user;
-        }
-        throw new Exception("Credenciais invalidas.");
+    public void validate() throws Exception {
+        if (this.name == null || this.name.length() <= 4)
+            throw new Exception("Nome invalido (minimo 5 caracteres).");
+        if (this.email == null || this.email.length() <= 4)
+            throw new Exception("Email invalido.");
+        if (this.password == null || this.password.length() <= 5)
+            throw new Exception("Senha invalida (minimo 6 caracteres).");
     }
 }

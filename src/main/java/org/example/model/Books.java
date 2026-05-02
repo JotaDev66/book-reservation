@@ -1,11 +1,8 @@
 package org.example.model;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class Books {
-    private static List<Books> booksList = new ArrayList<>();
 
+    private Integer id;
     private String name;
     private String description;
     private String author;
@@ -16,43 +13,31 @@ public class Books {
         this.author = author;
     }
 
-    public String getName() { return this.name; }
-    public String getDescription() { return this.description; }
-    public String getAuthor() { return this.author; }
-
-    public void store() throws Exception {
-        if (this.name.length() <= 2) throw new Exception("Nome do livro invalido.");
-        if (this.description.length() <= 1) throw new Exception("Descricao invalida.");
-        if (this.author.length() <= 1) throw new Exception("Autor invalido.");
-        booksList.add(this);
+    public Books(Integer id, String name, String description, String author) {
+        this.id = id;
+        this.name = name;
+        this.description = description;
+        this.author = author;
     }
 
-    public static Books findByName(String name) {
-        for (Books book : booksList) {
-            if (book.name.equalsIgnoreCase(name)) return book;
-        }
-        return null;
-    }
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
 
-    public static Books findByNameOrThrow(String name) throws Exception {
-        Books book = findByName(name);
-        if (book == null)
-            throw new Exception("Livro \"" + name + "\" nao encontrado no sistema.");
-        return book;
-    }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
 
-    public static List<Books> findByQuery(String query) {
-        List<Books> result = new ArrayList<>();
-        String lowerQuery = query.toLowerCase();
-        for (Books b : booksList) {
-            if (b.name.toLowerCase().contains(lowerQuery)
-                    || b.author.toLowerCase().contains(lowerQuery)
-                    || b.description.toLowerCase().contains(lowerQuery)) {
-                result.add(b);
-            }
-        }
-        return result;
-    }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
-    public static List<Books> findAll() { return booksList; }
+    public String getAuthor() { return author; }
+    public void setAuthor(String author) { this.author = author; }
+
+    public void validate() throws Exception {
+        if (this.name == null || this.name.length() <= 2)
+            throw new Exception("Nome do livro invalido.");
+        if (this.description == null || this.description.length() <= 1)
+            throw new Exception("Descricao invalida.");
+        if (this.author == null || this.author.length() <= 1)
+            throw new Exception("Autor invalido.");
+    }
 }
